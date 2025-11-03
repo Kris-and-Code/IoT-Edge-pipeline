@@ -1,0 +1,37 @@
+version: "3.9"
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    container_name: mqtt-broker
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  api:
+    build: ./api
+    container_name: edge-api
+    depends_on:
+      - broker
+    environment:
+      - MQTT_BROKER_HOST=broker
+      - MQTT_BROKER_PORT=1883
+      - MQTT_TOPIC=sensors/telemetry
+      - INFERENCE_THRESHOLD=0.8
+      - BUFFER_SIZE=500
+      - FIREBASE_ENABLE=false
+      - FIREBASE_COLLECTION=iot_events
+    ports:
+      - "8000:8000"
+
+  sim:
+    build: ./sim
+    container_name: sensor-sim
+    depends_on:
+      - broker
+    environment:
+      - MQTT_BROKER_HOST=broker
+      - MQTT_BROKER_PORT=1883
+      - MQTT_TOPIC=sensors/telemetry
+      - DEVICE_ID=edge-demo-001
+      - PERIOD_MS=1000
